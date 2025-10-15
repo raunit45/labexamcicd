@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  mysql-test:
+    image: mysql:8.0
+    container_name: hospital-mysql-test
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: hospital_test
+      MYSQL_USER: hospital_user
+      MYSQL_PASSWORD: hospital_password
+    ports:
+      - "3307:3306"
+    networks:
+      - hospital-test-network
+
+  backend-test:
+    build:
+      context: ./backend/hospital-backend-jenkins
+      dockerfile: Dockerfile
+    container_name: hospital-backend-test
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-test:3306/hospital_test
+      SPRING_DATASOURCE_USERNAME: hospital_user
+      SPRING_DATASOURCE_PASSWORD: hospital_password
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
+      SPRING_JPA_HIBERNATE_DDL_AUTO: create-drop
+      SPRING_JPA_SHOW_SQL: true
+      SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT: org.hibernate.dialect.MySQL8Dialect
+    ports:
+      - "8082:8081"
+    depends_on:
+      - mysql-test
+    networks:
+      - hospital-test-network
+
+  frontend-test:
+    build:
+      context: ./frontend/hospital-frontend
+      dockerfile: Dockerfile
+    container_name: hospital-frontend-test
+    ports:
+      - "81:80"
+    depends_on:
+      - backend-test
+    networks:
+      - hospital-test-network
+
+networks:
+  hospital-test-network:
+    driver: bridge
